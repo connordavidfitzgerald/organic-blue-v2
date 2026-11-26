@@ -24,6 +24,18 @@ const { product } = Astro.props;
 // gallery in cols 3–8. Under `md` the gallery becomes a swipe row above
 // the info.
 const sizeGuide = product.specs.sizing ?? [];
+const sizeChart =
+    product.slug === "range-pant"
+        ? {
+              columns: ["Size", "Waist", "Outseam", "Inseam", "Cuff", "Crotch", "Thigh"],
+              rows: [
+                  ["S", "104cm", "91.5cm", "66cm", "33cm", "28cm", "35.5cm"],
+                  ["M", "104cm", "96.5cm", "71cm", "33cm", "30cm", "35.5cm"],
+                  ["L", "112cm", "106.7cm", "81cm", "35.5cm", "33cm", "40.7cm"],
+              ],
+          }
+        : null;
+const hasSizeGuide = !!sizeChart || sizeGuide.length > 0;
 const variantsJson = JSON.stringify(
     product.variants.map((v) => ({
         id: v.id,
@@ -115,14 +127,14 @@ const optionLabel = (name: string) =>
             }
 
             {
-                sizeGuide.length > 0 && (
+                hasSizeGuide && (
                     <button
                         data-flicker
                         type="button"
                         data-size-guide-open
                         class="mt-m inline-flex min-h-11 items-center self-start text-2xs underline cursor-pointer"
                     >
-                        Size Guide
+                        {sizeChart ? "Size Chart" : "Size Guide"}
                     </button>
                 )
             }
@@ -272,29 +284,58 @@ const optionLabel = (name: string) =>
 
     {/* Size guide overlay — blinks in over the page, below the header. */}
     {
-        sizeGuide.length > 0 && (
+        hasSizeGuide && (
             <div
                 id="size-guide"
                 hidden
                 role="dialog"
                 aria-modal="true"
-                aria-label="Size guide"
+                aria-label={sizeChart ? "Size chart" : "Size guide"}
                 class="fixed inset-x-0 bottom-0 z-30 overflow-y-auto bg-white/95 no-scrollbar pb-pad"
                 style="top: var(--header-h, 5.5rem);"
             >
                 <div class="grid-8 pt-l lg:pt-xl">
-                    <div class="col-span-4 lg:col-span-3 flex flex-col gap-s">
+                    <div class="col-span-4 lg:col-span-4 flex flex-col gap-s">
                         <div class="flex items-center justify-between">
-                            <p>Size Guide</p>
+                            <p>{sizeChart ? "Size Chart" : "Size Guide"}</p>
                             <button type="button" data-size-guide-close class="inline-flex min-h-11 items-center text-2xs underline cursor-pointer">
                                 Close
                             </button>
                         </div>
-                        <ul class="flex flex-col gap-2xs text-sm">
-                            {sizeGuide.map((line) => (
-                                <li>{line}</li>
-                            ))}
-                        </ul>
+                        {
+                            sizeChart ? (
+                                <div class="overflow-x-auto no-scrollbar">
+                                    <table class="w-full min-w-[42rem] border-collapse text-2xs">
+                                        <thead>
+                                            <tr class="border-b border-rule text-left text-muted">
+                                                {sizeChart.columns.map((column) => (
+                                                    <th scope="col" class="whitespace-nowrap py-2xs pr-s font-normal">{column}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {sizeChart.rows.map((row) => (
+                                                <tr class="border-b border-rule">
+                                                    {row.map((cell, i) =>
+                                                        i === 0 ? (
+                                                            <th scope="row" class="whitespace-nowrap py-2xs pr-s text-left font-normal">{cell}</th>
+                                                        ) : (
+                                                            <td class="whitespace-nowrap py-2xs pr-s">{cell}</td>
+                                                        ),
+                                                    )}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <ul class="flex flex-col gap-2xs text-sm">
+                                    {sizeGuide.map((line) => (
+                                        <li>{line}</li>
+                                    ))}
+                                </ul>
+                            )
+                        }
                     </div>
                 </div>
             </div>
@@ -418,7 +459,7 @@ const optionLabel = (name: string) =>
         // Size guide overlay
         const guide = document.getElementById("size-guide");
         if (guide) {
-            const parts = () => Array.from(guide.querySelectorAll<HTMLElement>("p, li, button"));
+            const parts = () => Array.from(guide.querySelectorAll<HTMLElement>("p, li, button, th, td"));
             const restoreScroll = () => (document.documentElement.style.overflow = "");
             document.querySelector("[data-size-guide-open]")?.addEventListener("click", () => {
                 guide.hidden = false;
