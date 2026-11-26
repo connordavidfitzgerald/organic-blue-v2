@@ -1,0 +1,82 @@
+---
+const filters = [
+    { label: "All", value: "all" },
+    { label: "Environment", value: "environment" },
+    { label: "Product", value: "product" },
+    { label: "Prototype", value: "prototype" },
+    { label: "Research", value: "research" },
+];
+---
+
+<div
+    id="exp-filters"
+    data-flicker
+    class="absolute inset-x-0 bottom-0 z-20 flex justify-center px-pad pb-s pointer-events-none"
+    role="group"
+    aria-label="Filter explorations"
+>
+    <div
+        class="pointer-events-auto flex max-w-full items-center gap-tile overflow-x-auto no-scrollbar rounded-full bg-white/80 px-2xs py-2xs text-2xs backdrop-blur-[4px] max-sm:w-full max-sm:justify-start sm:flex-wrap sm:justify-center sm:overflow-visible"
+    >
+        <span class="mr-2xs shrink-0 text-muted">Filter by:</span>
+        {
+            filters.map((filter, i) => (
+                <button
+                    type="button"
+                    data-filter={filter.value}
+                    aria-pressed={i === 0 ? "true" : "false"}
+                    class="h-11 shrink-0 cursor-pointer rounded-full bg-tile px-[0.9375rem] text-ink transition-colors hover:bg-ink hover:text-white aria-pressed:bg-ink aria-pressed:text-white lg:h-[1.375rem]"
+                >
+                    {filter.label}
+                </button>
+            ))
+        }
+        <span class="mx-2xs h-3 w-px shrink-0 bg-rule" aria-hidden="true"></span>
+        <button
+            id="exp-reset"
+            type="button"
+            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center px-2xs text-muted transition-colors hover:text-ink lg:min-h-0"
+        >
+            Reset
+        </button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("astro:page-load", () => {
+        const bar = document.getElementById("exp-filters");
+        if (!bar || bar.dataset.ready) return;
+        bar.dataset.ready = "true";
+
+        let active = "all";
+        const buttons = Array.from(
+            bar.querySelectorAll<HTMLButtonElement>("[data-filter]"),
+        );
+
+        function apply(category: string) {
+            active = category;
+            buttons.forEach((button) =>
+                button.setAttribute(
+                    "aria-pressed",
+                    String(button.dataset.filter === category),
+                ),
+            );
+            window.dispatchEvent(
+                new CustomEvent("filter:change", { detail: { category } }),
+            );
+        }
+
+        bar.addEventListener("click", (event) => {
+            const target = event.target as HTMLElement;
+            const button = target.closest<HTMLButtonElement>("[data-filter]");
+            if (button?.dataset.filter) {
+                apply(button.dataset.filter);
+                return;
+            }
+            if (target.closest("#exp-reset")) {
+                if (active !== "all") apply("all");
+                window.dispatchEvent(new CustomEvent("scene:reset"));
+            }
+        });
+    });
+</script>

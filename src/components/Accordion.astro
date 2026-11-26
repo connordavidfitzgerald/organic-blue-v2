@@ -1,0 +1,37 @@
+---
+import { parseBody } from "../lib/information";
+
+// Tab-style accordion row: a 31px tile bar (same as the header tabs) that
+// inverts to ink while open; the body blinks in beneath it.
+interface Props {
+    term: string;
+    body: string;
+}
+const { term, body } = Astro.props;
+---
+
+<div class="accordion flex flex-col">
+    <button
+        type="button"
+        class="accordion-header flex min-h-nav w-full items-center justify-between gap-xs rounded-[2px] bg-tile px-xs py-2xs text-left text-2xs cursor-pointer transition-colors hover:bg-ink hover:text-white aria-expanded:bg-ink aria-expanded:text-white lg:h-nav lg:py-0"
+        aria-expanded="false"
+    >
+        <span class="min-w-0 break-words">{term}</span>
+        <span class="accordion-icon shrink-0 select-none">+</span>
+    </button>
+    <div class="accordion-body hidden flex-col gap-xs py-s text-sm">
+        {
+            parseBody(body).map((block) =>
+                block.type === "ul" ? (
+                    <ul class="list-disc pl-4">
+                        {block.items.map((li) => (
+                            <li>{li}</li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p>{block.text}</p>
+                ),
+            )
+        }
+    </div>
+</div>

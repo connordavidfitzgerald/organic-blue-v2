@@ -1,0 +1,26 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { contactLinks } from "../lib/information";
+
+// No Figma frame yet — a minimal page on the grid until one exists.
+---
+
+<Layout title="Contact — Organic Blue">
+    <div class="grid-8 mt-xl pb-2xl">
+        <section class="col-span-4 lg:col-span-2 flex flex-col gap-tile">
+            <h1 data-flicker class="text-2xs">Contact</h1>
+            <ul class="text-base">
+                {
+                    contactLinks.map((l) => (
+                        <li data-flicker>
+                            <a href={l.href} class="inline-block max-w-full break-all hover:underline">{l.label}</a>
+                        </li>
+                    ))
+                }
+            </ul>
+            <p data-flicker class="mt-s text-2xs text-muted">
+                Studio in Montréal, Québec.
+            </p>
+        </section>
+    </div>
+</Layout>

@@ -1,0 +1,198 @@
+---
+import Logo from "./Logo.astro";
+
+// Top header from the Figma frames: wordmark in col 1, three nav tiles plus
+// a persistent Cart tile across cols 4–8 (213×31 each at 1512, 9px apart →
+// the tile gap). The active tab inverts to ink; Cart shows the live count.
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const tabs = [
+    { key: "shop", label: "Shop", href: "/", active: path === "/" || path.startsWith("/shop") },
+    { key: "explorations", label: "Explorations", href: "/explorations", active: path.startsWith("/explorations") },
+    { key: "information", label: "Information", href: "/information", active: path.startsWith("/information") },
+];
+---
+
+<header
+    id="site-header"
+    class="pointer-events-none relative z-10 px-5 pt-[1.375rem] lg:px-0 lg:pt-pad"
+    transition:persist
+>
+    <div class="site-header-bar pointer-events-auto lg:hidden" data-menu-bar data-open="false">
+        <div class="site-header-bar-row">
+            <a href="/" class="site-header-logo" aria-label="Organic Blue — Shop">
+                <Logo class="block h-auto w-full" />
+            </a>
+            <button
+                type="button"
+                class="site-header-toggle"
+                data-menu-toggle
+                aria-expanded="false"
+                aria-controls="site-menu"
+            >
+                <span data-menu-label>Menu</span>
+            </button>
+        </div>
+        <nav id="site-menu" class="site-header-menu" data-menu-panel aria-label="Primary" hidden>
+            {
+                tabs.map((t) => (
+                    <a
+                        href={t.href}
+                        data-nav-key={t.key}
+                        data-menu-link
+                        class="site-header-menu-link"
+                        aria-current={t.active ? "page" : undefined}
+                    >
+                        {t.label}
+                    </a>
+                ))
+            }
+            <button type="button" data-cart-toggle class="site-header-menu-link" aria-label="Open cart">
+                Cart [<span data-cart-count>0</span>]
+            </button>
+        </nav>
+    </div>
+
+    <div class="pointer-events-none grid-8 hidden items-center gap-y-s lg:grid">
+        <a
+            href="/"
+            class="pointer-events-auto col-span-4 w-[8.125rem] max-w-full text-muted lg:col-span-3"
+            aria-label="Organic Blue — Shop"
+        >
+            <Logo class="block h-auto w-full" />
+        </a>
+
+        <nav
+            class="col-span-4 grid grid-cols-2 gap-tile sm:grid-cols-4 lg:col-start-4 lg:col-span-5"
+            aria-label="Primary"
+        >
+            {
+                tabs.map((t) => (
+                    <div
+                        data-nav-flicker
+                        data-nav-key={t.key}
+                        data-nav-state={t.active ? "on" : "off"}
+                        class:list={[
+                            "relative flex h-nav min-w-0 items-center rounded-[2px] text-xs transition-colors",
+                            t.active
+                                ? "bg-ink text-white"
+                                : "bg-tile text-ink hover:bg-ink hover:text-white",
+                        ]}
+                    >
+                        <a
+                            href={t.href}
+                            class="pointer-events-auto flex min-w-0 flex-1 self-stretch items-center px-xs max-sm:justify-center"
+                            aria-current={t.active ? "page" : undefined}
+                        >
+                            {t.label}
+                        </a>
+                    </div>
+                ))
+            }
+            <div
+                data-nav-flicker
+                data-nav-key="cart"
+                data-nav-state="off"
+                class="relative flex h-nav min-w-0 items-center rounded-[2px] bg-tile text-ink transition-colors hover:bg-ink hover:text-white"
+            >
+                <button
+                    type="button"
+                    data-cart-toggle
+                    class="pointer-events-auto flex min-w-0 flex-1 cursor-pointer self-stretch items-center px-xs max-sm:justify-center"
+                    aria-label="Open cart"
+                >
+                    <span>Cart [<span data-cart-count>0</span>]</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+</header>
+
+<script>
+    // Header is persisted across navigations, so its active states must be
+    // re-synced against the new URL (the server-rendered classes only apply
+    // on hard loads). flicker.ts diffs data-nav-state to pulse changed tabs,
+    // so update state on after-swap, before it runs.
+    const ACTIVE = ["bg-ink", "text-white"];
+    const IDLE = ["bg-tile", "text-ink", "hover:bg-ink", "hover:text-white"];
+
+    declare global {
+        interface Window {
+            __obMenuWired?: boolean;
+        }
+    }
+
+    function syncTabs() {
+        const path = location.pathname.replace(/\/$/, "") || "/";
+        const isActive = (key: string) =>
+            key === "shop"
+                ? path === "/" || path.startsWith("/shop")
+                : path.startsWith(`/${key}`);
+        document
+            .querySelectorAll<HTMLElement>("#site-header [data-nav-flicker]")
+            .forEach((tab) => {
+                const on = isActive(tab.dataset.navKey ?? "");
+                tab.dataset.navState = on ? "on" : "off";
+                tab.classList.remove(...(on ? IDLE : ACTIVE));
+                tab.classList.add(...(on ? ACTIVE : IDLE));
+                const link = tab.querySelector("a");
+                if (on) link?.setAttribute("aria-current", "page");
+                else link?.removeAttribute("aria-current");
+            });
+        document
+            .querySelectorAll<HTMLElement>("#site-header [data-menu-link]")
+            .forEach((link) => {
+                if (isActive(link.dataset.navKey ?? "")) link.setAttribute("aria-current", "page");
+                else link.removeAttribute("aria-current");
+            });
+    }
+
+    function setMenu(open: boolean) {
+        const bar = document.querySelector<HTMLElement>("[data-menu-bar]");
+        const panel = document.querySelector<HTMLElement>("[data-menu-panel]");
+        const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+        const label = document.querySelector<HTMLElement>("[data-menu-label]");
+        if (!bar || !panel || !toggle || !label) return;
+        bar.dataset.open = String(open);
+        panel.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+        label.textContent = open ? "Close" : "Menu";
+        publishHeight();
+    }
+
+    // Publish the header's height for full-viewport "stage" pages
+    // (explorations, archive) that sit beneath it.
+    function publishHeight() {
+        const h = document.getElementById("site-header");
+        if (!h) return;
+        document.documentElement.style.setProperty(
+            "--header-h",
+            `${h.offsetTop + h.offsetHeight}px`,
+        );
+    }
+
+    if (!window.__obMenuWired) {
+        window.__obMenuWired = true;
+        document.addEventListener("click", (e) => {
+            const t = e.target as HTMLElement;
+            if (t.closest("[data-menu-toggle]")) {
+                const bar = document.querySelector<HTMLElement>("[data-menu-bar]");
+                setMenu(bar?.dataset.open !== "true");
+                return;
+            }
+            if (t.closest("[data-menu-link]") || t.closest("[data-cart-toggle]")) setMenu(false);
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") setMenu(false);
+        });
+    }
+
+    document.addEventListener("astro:after-swap", () => {
+        syncTabs();
+        setMenu(false);
+    });
+    document.addEventListener("astro:page-load", () => {
+        syncTabs();
+        publishHeight();
+    });
+    window.addEventListener("resize", publishHeight);
+</script>

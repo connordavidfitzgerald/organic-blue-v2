@@ -1,0 +1,32 @@
+---
+import { RATING_MAX } from "../../lib/products";
+
+// Item-page rating row (Figma "Weight / Performance / …"): a label over a
+// track of 2px dots spanning the column, the first share filled in ink and
+// the rest in tile grey. 50 dots at 1512 (≈6.6px pitch), so the track
+// stretches to its column with space-between.
+interface Props {
+    label: string;
+    value: number; // 0–RATING_MAX
+}
+const { label, value } = Astro.props;
+const DOTS = 50;
+const filled = Math.round((value / RATING_MAX) * DOTS);
+---
+
+<div class="flex flex-col gap-2xs" role="img" aria-label={`${label}: ${value} out of ${RATING_MAX}`}>
+    <p class="text-2xs">{label}</p>
+    <div class="flex justify-between" aria-hidden="true">
+        {
+            Array.from({ length: DOTS }, (_, i) => (
+                <span
+                    class:list={[
+                        "block size-[2px] rounded-full",
+                        i < filled ? "bg-ink" : "bg-tile",
+                        i % 2 === 1 && "max-md:hidden",
+                    ]}
+                />
+            ))
+        }
+    </div>
+</div>

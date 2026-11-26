@@ -1,0 +1,113 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import CartPanel from "../components/CartPanel.astro";
+import { shareImage, shareImageAlt } from "../lib/site";
+import { storeDomain, shopifyConfigured } from "../lib/shopify";
+import { getProducts, productSource } from "../lib/products";
+
+interface Props {
+    title?: string;
+    description?: string;
+}
+
+const {
+    title = "Organic Blue",
+    description = "Organic Blue is a Montreal-based design studio working across technical garments, objects and spatial experiences.",
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+
+// The cart runs in the browser against the Storefront API. This is Shopify's
+// *public* storefront token — made to be shipped to clients, read-only
+// catalog + cart scope. Never put an Admin token here.
+const isDemo = productSource === "demo";
+const storefrontToken =
+    !isDemo && shopifyConfigured ? import.meta.env.SHOPIFY_STOREFRONT_TOKEN : "";
+
+// Demo mode: the local cart prices lines from this variant table, since
+// there's no Shopify cart to ask. Not rendered in Shopify mode.
+const demoCatalog = isDemo
+    ? Object.fromEntries(
+          (await getProducts()).flatMap((p) =>
+              p.variants.map((v) => [
+                  v.id,
+                  {
+                      title: p.detailTitle,
+                      variantTitle: Object.values(v.options).join(" / "),
+                      handle: p.slug,
+                      image: p.images[0]?.url ?? null,
+                      multiply: !!p.images[0]?.multiply,
+                      amount: Number(v.price.split(" ")[0]),
+                      currency: v.price.split(" ")[1],
+                  },
+              ]),
+          ),
+      )
+    : null;
+---
+
+<html lang="en" transition:animate="none">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="generator" content={Astro.generator} />
+        <meta name="description" content={description} />
+        <link rel="canonical" href={canonical} />
+        <title>{title}</title>
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Organic Blue" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={shareImageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={shareImage} />
+        <meta name="twitter:image:alt" content={shareImageAlt} />
+        <meta name="shopify-domain" content={storeDomain} />
+        <meta name="shopify-token" content={storefrontToken} />
+        <meta name="cart-mode" content={isDemo ? "demo" : "shopify"} />
+        {
+            demoCatalog && (
+                <script
+                    type="application/json"
+                    id="demo-catalog"
+                    set:html={JSON.stringify(demoCatalog)}
+                />
+            )
+        }
+        <ClientRouter />
+        {/* Pre-hide the header tabs on the initial hard load so they flicker
+           in with the page instead of painting first. */}
+        <script is:inline>
+            document.documentElement.classList.add("nav-boot");
+        </script>
+        <noscript>
+            <style>
+                [data-flicker],
+                [data-fade-in],
+                [data-text-reveal],
+                html.nav-boot [data-nav-flicker] {
+                    opacity: 1 !important;
+                }
+            </style>
+        </noscript>
+        <script>
+            import "../scripts/flicker";
+        </script>
+    </head>
+    <body class="min-h-dvh">
+        <Header />
+        <CartPanel />
+        <main>
+            <slot />
+        </main>
+    </body>
+</html>

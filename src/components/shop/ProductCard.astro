@@ -1,0 +1,63 @@
+---
+import type { Product } from "../../lib/products";
+
+// Shop grid tile: grey plate (471×617 at 1512) with the product image
+// filling it (cover), name + price beneath. Hovering swaps to the second image
+// as a hard cut (the house style avoids cross-fades/glides).
+interface Props {
+    product: Product;
+}
+const { product } = Astro.props;
+const [first, second] = product.images;
+---
+
+<li data-flicker data-tags={JSON.stringify(product.tags)}>
+    <a href={`/shop/${product.slug}`} class="group block">
+        <div class="relative aspect-[471/617] bg-tile overflow-hidden">
+            {
+                first && (
+                    <img
+                        src={first.url}
+                        srcset={`${first.url} 1000w, ${first.full} 2000w`}
+                        sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                        alt={first.alt}
+                        loading="lazy"
+                        decoding="async"
+                        class:list={[
+                            "absolute inset-0 w-full h-full object-cover",
+                            first.multiply && "mix-blend-multiply",
+                            second && "group-hover:opacity-0",
+                        ]}
+                    />
+                )
+            }
+            {
+                second && (
+                    <img
+                        src={second.url}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        class:list={[
+                            "absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100",
+                            second.multiply && "mix-blend-multiply",
+                        ]}
+                    />
+                )
+            }
+        </div>
+        <div class="mt-2xs flex min-w-0 justify-between gap-s text-xs">
+            <p class="min-w-0 break-words">
+                {product.name}
+                <br />
+                <span class="inline-flex items-baseline gap-2xs">
+                    <span>{product.price}</span>
+                    {product.compareAtPrice && (
+                        <s class="text-muted">{product.compareAtPrice}</s>
+                    )}
+                </span>
+            </p>
+            {!product.available && <p class="text-muted">Sold out</p>}
+        </div>
+    </a>
+</li>

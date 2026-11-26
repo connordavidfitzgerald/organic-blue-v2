@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+@font-face {
+    font-family: "Octave";
+    src: url("../assets/fonts/Octave-Regular.otf") format("opentype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Octave";
+    src: url("../assets/fonts/Octave-Medium.otf") format("opentype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ── Fluid tokens (Utopia) ────────────────────────────────────────────────
+   Every type + space value interpolates linearly between a 375px phone and
+   the 1512px Figma artboard, then holds. Generated with the Utopia formula:
+     slope     = (max - min) / (1512 - 375)
+     intercept = min - slope * 375
+     clamp(min, intercept + slope·100vw, max)
+   Values at 1512 match the Figma frames exactly, so desktop QC is 1:1.
+   Comments show px @375 → px @1512. */
+@theme {
+    --font-sans: "Octave", ui-sans-serif, system-ui, sans-serif;
+
+    /* Palette (Figma) */
+    --color-white: #ffffff;
+    --color-ink: #3f3f3f; /* text, active tab */
+    --color-muted: #626262; /* secondary text */
+    --color-tile: #f0f0f0; /* image tiles, tabs, pills */
+    --color-dot: #c0c0c0; /* empty rating dots */
+    --color-rule: #d9d9d9; /* hairlines */
+    /* Aliases kept so ported pages (explorations / information / archive)
+       still resolve their old class names onto the new palette. */
+    --color-grey: #f0f0f0;
+    --color-black: #3f3f3f;
+
+    /* Type: Octave Regular, Figma sizes 10 / 12 / 13 / 14 */
+    --text-2xs: clamp(0.625rem, 0.7081rem + -0.088vw, 0.6875rem); /* 11 → 10 */
+    --text-2xs--line-height: 1.2;
+    --text-xs: 0.75rem; /* 12 → 12 */
+    --text-xs--line-height: 1.1;
+    --text-sm: clamp(0.75rem, 0.7294rem + 0.088vw, 0.8125rem); /* 12 → 13 */
+    --text-sm--line-height: 1.2;
+    --text-base: clamp(0.8125rem, 0.7919rem + 0.088vw, 0.875rem); /* 13 → 14 */
+    --text-base--line-height: 1.2;
+
+    /* Space scale */
+    --spacing-3xs: clamp(0.25rem, 0.2294rem + 0.088vw, 0.3125rem); /* 4 → 5 */
+    --spacing-2xs: clamp(0.375rem, 0.2925rem + 0.3518vw, 0.625rem); /* 6 → 10 */
+    --spacing-xs: clamp(0.5rem, 0.4175rem + 0.3518vw, 0.75rem); /* 8 → 12 */
+    --spacing-s: clamp(0.75rem, 0.5851rem + 0.7036vw, 1.25rem); /* 12 → 20 */
+    --spacing-m: clamp(1rem, 0.7114rem + 1.2313vw, 1.875rem); /* 16 → 30 */
+    --spacing-l: clamp(1.5rem, 1.1702rem + 1.4072vw, 2.5rem); /* 24 → 40 */
+    --spacing-xl: clamp(2.5rem, 1.3869rem + 4.7493vw, 5.875rem); /* 40 → 94 */
+    --spacing-2xl: clamp(3rem, 1.5158rem + 6.3325vw, 7.5rem); /* 48 → 120 */
+
+    /* Layout: 8 cols / 40 gutter / 40 padding at 1512 */
+    --spacing-pad: clamp(1rem, 0.5053rem + 2.1108vw, 2.5rem); /* 16 → 40 */
+    --spacing-gutter: clamp(1rem, 0.5053rem + 2.1108vw, 2.5rem); /* 16 → 40 */
+    --spacing-tile: clamp(0.375rem, 0.2925rem + 0.3518vw, 0.625rem); /* 6 → 10 — gap between image tiles / tabs */
+    --spacing-nav: 1.9375rem; /* 31 — tab height */
+}
+
+:root {
+    /* Pre-JS fallback for overlays; Header publishes the measured value. */
+    --header-h: 4.5rem;
+}
+
+@media (width < 64rem) {
+    :root {
+        --spacing-nav: 2.75rem; /* 44 — thumb-friendly tabs */
+        --header-h: 5.5rem;
+    }
+}
+
+@media (width < 48rem) {
+    :root {
+        --text-2xs: 0.75rem;
+        --text-xs: 0.8125rem;
+        --text-sm: 0.875rem;
+        --text-base: 0.9375rem;
+        --text-2xs--line-height: 1.35;
+        --text-xs--line-height: 1.35;
+        --text-sm--line-height: 1.4;
+        --text-base--line-height: 1.45;
+    }
+    body {
+        line-height: 1.45;
+    }
+}
+
+/* ── 8-column grid ────────────────────────────────────────────────────────
+   The page grid from Figma. Use `grid-8` on a full-width container and place
+   children with Tailwind's col-span/col-start. Under `lg` it folds to 4 cols
+   with the same fluid gutter/padding, so mobile layouts reuse spans 1–4. */
+@utility grid-8 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--spacing-gutter);
+    padding-inline: var(--spacing-pad);
+    @media (width >= 64rem) {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
+
+/* Same tracks without outer padding — for nesting inside a padded parent. */
+@utility subgrid-8 {
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: var(--spacing-gutter);
+}
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    body {
+        background: var(--color-white);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: var(--text-xs);
+        line-height: 1.2;
+    }
+}
+
+/* ── Entrance animations ──────────────────────────────────────────────────
+   Start hidden; src/scripts/flicker.ts (and fadeIn / textReveal on ported
+   pages) blink them in. Inline opacity set by JS overrides this. */
+[data-flicker],
+[data-fade-in],
+[data-text-reveal] {
+    opacity: 0;
+}
+
+/* Initial hard load: pre-hide the header tabs so they flicker in with the
+   page instead of painting first. Dropped after the first sweep. */
+html.nav-boot [data-nav-flicker] {
+    opacity: 0;
+}
+
+/* No cross-fade between pages: the flicker wave is the only transition. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+.no-scrollbar {
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.site-header-bar {
+    display: flex;
+    min-height: 2.875rem;
+    flex-direction: column;
+    padding: 1rem 1.25rem 1.0625rem;
+    border-radius: 2px;
+    background: var(--color-tile);
+    color: var(--color-muted);
+}
+.site-header-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 0.8125rem;
+}
+.site-header-logo {
+    display: block;
+    width: 8.625rem;
+    max-width: 100%;
+}
+.site-header-toggle {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.1;
+    cursor: pointer;
+}
+.site-header-toggle::after {
+    position: absolute;
+    inset: -0.9375rem -0.5rem;
+    content: "";
+}
+.site-header-menu {
+    display: grid;
+    gap: 0.625rem;
+    margin-top: 1.75rem;
+}
+.site-header-menu-link {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 400;
+    line-height: 1.0833;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+.site-header-menu-link[aria-current="page"] {
+    color: var(--color-ink);
+}
+
+@media (width >= 64rem) {
+    .site-header-bar {
+        display: none;
+    }
+}
+
+[data-product-layout] .product-media {
+    grid-column: 1 / -1;
+    margin-inline: calc(var(--spacing-pad) * -1);
+}
+[data-product-layout] .product-info {
+    grid-column: 1 / -1;
+}
+[data-product-layout] .product-gallery {
+    --product-slide-width: min(100vw, 63.565vh);
+    display: flex;
+    gap: 1px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+}
+[data-product-layout] .product-gallery-item {
+    position: relative;
+    width: var(--product-slide-width);
+    height: auto;
+    aspect-ratio: 526 / 662;
+    flex: 0 0 var(--product-slide-width);
+    scroll-snap-align: start;
+    background: var(--color-tile);
+}
+[data-product-layout] .product-gallery-progress {
+    position: relative;
+    height: 1px;
+    margin-top: var(--spacing-tile);
+    margin-inline: var(--spacing-pad);
+    background: var(--color-tile);
+}
+[data-product-layout] .product-gallery-progress-thumb {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 100%;
+    background: var(--color-ink);
+}
+
+@media (width >= 68.75rem) {
+    [data-product-layout] .product-media {
+        grid-column: 3 / span 6;
+        grid-row: 1;
+        margin-inline: 0;
+    }
+    [data-product-layout] .product-info {
+        grid-column: 1 / span 2;
+        grid-row: 1;
+        position: sticky;
+        top: var(--spacing-pad);
+    }
+    [data-product-layout] .product-gallery {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-tile);
+        overflow: visible;
+    }
+    [data-product-layout] .product-gallery-item {
+        width: auto;
+        height: auto;
+        flex: none;
+        aspect-ratio: 526 / 662;
+        scroll-snap-align: none;
+    }
+    [data-product-layout] .product-gallery-progress {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-flicker],
+    [data-fade-in],
+    [data-text-reveal],
+    html.nav-boot [data-nav-flicker] {
+        opacity: 1;
+    }
+}

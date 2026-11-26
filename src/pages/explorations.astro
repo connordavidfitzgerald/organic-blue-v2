@@ -1,0 +1,12 @@
+---
+import Layout from "../layouts/Layout.astro";
+import WebScene from "../components/explorations/WebScene.astro";
+import ExplorationFilters from "../components/explorations/ExplorationFilters.astro";
+---
+
+<Layout title="Explorations — Organic Blue">
+    <div id="exp-stage" class="fixed inset-x-0 bottom-0" style="top: var(--header-h, 5.5rem);">
+        <WebScene />
+        <ExplorationFilters />
+    </div>
+</Layout>

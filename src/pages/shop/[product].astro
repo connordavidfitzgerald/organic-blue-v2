@@ -1,0 +1,495 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import RatingRow from "../../components/shop/RatingRow.astro";
+import {
+    colourSwatch,
+    getProducts,
+    type Product,
+} from "../../lib/products";
+
+export async function getStaticPaths() {
+    const products = await getProducts();
+    return products.map((product) => ({
+        params: { product: product.slug },
+        props: { product },
+    }));
+}
+
+interface Props {
+    product: Product;
+}
+const { product } = Astro.props;
+
+// ITEM PAGE (Figma 1:74): a sticky info column in cols 1–2 and a 2-up
+// gallery in cols 3–8. Under `md` the gallery becomes a swipe row above
+// the info.
+const sizeGuide = product.specs.sizing ?? [];
+const variantsJson = JSON.stringify(
+    product.variants.map((v) => ({
+        id: v.id,
+        available: v.available,
+        price: v.price,
+        compareAtPrice: v.compareAtPrice ?? null,
+        options: v.options,
+    })),
+);
+// Pre-select the first value of every option that only has one value
+// (nothing to choose), and the single variant of option-less products.
+const onlyVariant = product.options.length === 0 ? product.variants[0] : null;
+const initialCompareAt =
+    onlyVariant?.compareAtPrice ?? product.compareAtPrice ?? null;
+const staticColour = product.colour ?? null;
+const staticSwatch = colourSwatch(staticColour);
+const isSwatchOption = (name: string) => /colou?r/i.test(name);
+const optionLabel = (name: string) =>
+    isSwatchOption(name) ? "Colour" : name;
+---
+
+<Layout title={`${product.name} — Organic Blue`}>
+    <div class="grid-8 mt-2xl pb-2xl gap-y-l" data-product-layout>
+        {/* ── Gallery ─────────────────────────────────────────────── */}
+        <div class="product-media col-span-4" data-product-media>
+            <section class="product-gallery no-scrollbar" data-gallery-scroller aria-label="Product images">
+                {
+                    product.images.length > 0 ? (
+                        product.images.map((img, i) => (
+                            <div data-flicker data-gallery-item class="product-gallery-item">
+                                <img
+                                    src={img.url}
+                                    srcset={`${img.url} 1000w, ${img.full} 2000w`}
+                                    sizes="(max-width: 1099px) min(100vw, 63.565vh), 34vw"
+                                    alt={img.alt}
+                                    loading={i === 0 ? "eager" : "lazy"}
+                                    decoding="async"
+                                    class:list={[
+                                        "absolute inset-0 h-full w-full object-cover",
+                                        img.multiply && "mix-blend-multiply",
+                                    ]}
+                                />
+                            </div>
+                        ))
+                    ) : (
+                        <div data-flicker data-gallery-item class="product-gallery-item" />
+                    )
+                }
+            </section>
+            <div class="product-gallery-progress" data-gallery-progress aria-hidden="true">
+                <div class="product-gallery-progress-thumb" data-gallery-thumb></div>
+            </div>
+        </div>
+
+        {/* ── Info column ─────────────────────────────────────────── */}
+        <section
+            id="product-info"
+            data-variants={variantsJson}
+            class="product-info col-span-4 flex flex-col self-start"
+        >
+            <nav data-flicker class="text-2xs" aria-label="Breadcrumb">
+                <a href="/" class="inline-flex min-h-11 items-center hover:underline max-sm:pr-2xs">Home</a> ›
+                <a href="/" class="inline-flex min-h-11 items-center hover:underline max-sm:px-2xs">Shop</a> ›
+                <span class="opacity-60" aria-current="page">{product.name}</span>
+            </nav>
+
+            <div data-flicker class="mt-l text-base uppercase">
+                <h1>{product.detailTitle}</h1>
+                <p id="product-price" class="normal-case flex items-baseline gap-2xs">
+                    <span data-price-current>
+                        {onlyVariant?.price ?? product.price}
+                    </span>
+                    <s
+                        data-price-compare-at
+                        class="text-muted"
+                        hidden={!initialCompareAt}>{initialCompareAt ?? ""}</s
+                    >
+                </p>
+            </div>
+
+            {
+                product.description && (
+                    <div
+                        data-flicker
+                        class="mt-m text-sm max-w-none break-words [&_a]:break-all [&_p+p]:mt-[1.2em] [&_ul]:list-disc [&_ul]:pl-4"
+                        set:html={product.description}
+                    />
+                )
+            }
+
+            {
+                sizeGuide.length > 0 && (
+                    <button
+                        data-flicker
+                        type="button"
+                        data-size-guide-open
+                        class="mt-m inline-flex min-h-11 items-center self-start text-2xs underline cursor-pointer"
+                    >
+                        Size Guide
+                    </button>
+                )
+            }
+
+            {/* Option pickers — one row per real option (Size, Colour…) */}
+            {
+                product.options.length > 0 && (
+                    <div class="mt-m flex flex-col gap-s">
+                        {product.options.map((opt) => (
+                            <fieldset
+                                data-flicker
+                                data-option={opt.name}
+                                class="grid grid-cols-[2fr_3fr] items-start gap-x-xs"
+                            >
+                                <legend class="contents">
+                                    <span class="text-xs pt-[0.3rem]">{optionLabel(opt.name)}</span>
+                                </legend>
+                                <div class="flex flex-wrap gap-tile">
+                                    {opt.values.map((v) =>
+                                        isSwatchOption(opt.name) && v.swatch ? (
+                                            <button
+                                                type="button"
+                                                data-value={v.name}
+                                                aria-pressed="false"
+                                                aria-label={v.name}
+                                                title={v.name}
+                                                class="swatch group flex min-h-11 flex-col items-center justify-center gap-[0.5rem] cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                                            >
+                                                <span
+                                                    class="block size-8 rounded-full lg:size-6"
+                                                    style={`background:${v.swatch}`}
+                                                />
+                                                <span class="block size-[3px] rounded-full bg-ink opacity-0 group-aria-pressed:opacity-100" />
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                data-value={v.name}
+                                                aria-pressed="false"
+                                                class="h-11 px-[0.9375rem] rounded-full bg-tile text-xs cursor-pointer transition-colors hover:bg-ink hover:text-white aria-pressed:bg-ink aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through disabled:hover:bg-tile disabled:hover:text-ink lg:h-6"
+                                            >
+                                                {v.name}
+                                            </button>
+                                        ),
+                                    )}
+                                </div>
+                            </fieldset>
+                        ))}
+                    </div>
+                )
+            }
+
+            {
+                product.options.length === 0 && (
+                    <div class="mt-m flex flex-col gap-s">
+                        <fieldset
+                            data-flicker
+                            data-static-option
+                            class="grid grid-cols-[2fr_3fr] items-start gap-x-xs"
+                        >
+                            <legend class="contents">
+                                <span class="text-xs pt-[0.3rem]">Size</span>
+                            </legend>
+                            <div class="flex flex-wrap gap-tile">
+                                <button
+                                    type="button"
+                                    data-value="OS"
+                                    aria-pressed="true"
+                                    disabled
+                                    class="h-11 px-[0.9375rem] rounded-full bg-ink text-xs text-white cursor-default lg:h-6"
+                                >
+                                    OS
+                                </button>
+                            </div>
+                        </fieldset>
+                        <fieldset
+                            data-flicker
+                            data-static-option
+                            class="grid grid-cols-[2fr_3fr] items-start gap-x-xs"
+                        >
+                            <legend class="contents">
+                                <span class="text-xs pt-[0.3rem]">Colour</span>
+                            </legend>
+                            <div class="flex flex-wrap gap-tile">
+                                {staticSwatch ? (
+                                    <button
+                                        type="button"
+                                        data-value={staticColour ?? ""}
+                                        aria-pressed="true"
+                                        aria-label={staticColour ?? "Colour"}
+                                        title={staticColour ?? "Colour"}
+                                        disabled
+                                        class="swatch group flex min-h-11 flex-col items-center justify-center gap-[0.5rem] cursor-default"
+                                    >
+                                        <span
+                                            class="block size-8 rounded-full lg:size-6"
+                                            style={`background:${staticSwatch}`}
+                                        />
+                                        <span class="block size-[3px] rounded-full bg-ink" />
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        data-value={staticColour ?? ""}
+                                        aria-pressed="true"
+                                        disabled
+                                        class="h-11 px-[0.9375rem] rounded-full bg-ink text-xs text-white cursor-default lg:h-6"
+                                    >
+                                        {staticColour ?? "—"}
+                                    </button>
+                                )}
+                            </div>
+                        </fieldset>
+                    </div>
+                )
+            }
+
+            <button
+                data-flicker
+                id="add-to-cart"
+                type="button"
+                data-variant-id={onlyVariant?.available ? onlyVariant.id : ""}
+                disabled={product.options.length === 0 && !onlyVariant?.available}
+                class="mt-l h-[4.125rem] w-full rounded-[2px] bg-tile text-xs cursor-pointer transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:hover:bg-tile disabled:hover:text-ink disabled:text-muted"
+            >
+                {
+                    product.options.length > 0
+                        ? `Select ${product.options.map((o) => optionLabel(o.name).toLowerCase()).join(" + ")}`
+                        : onlyVariant?.available
+                          ? "+ add to cart"
+                          : "Sold out"
+                }
+            </button>
+            <p id="cart-error" class="mt-2xs text-2xs text-muted" hidden></p>
+
+            {
+                product.ratings.length > 0 && (
+                    <div data-flicker class="mt-xl flex flex-col gap-m">
+                        {product.ratings.map((r) => (
+                            <RatingRow label={r.label} value={r.value} />
+                        ))}
+                    </div>
+                )
+            }
+        </section>
+    </div>
+
+    {/* Size guide overlay — blinks in over the page, below the header. */}
+    {
+        sizeGuide.length > 0 && (
+            <div
+                id="size-guide"
+                hidden
+                role="dialog"
+                aria-modal="true"
+                aria-label="Size guide"
+                class="fixed inset-x-0 bottom-0 z-30 overflow-y-auto bg-white/95 no-scrollbar pb-pad"
+                style="top: var(--header-h, 5.5rem);"
+            >
+                <div class="grid-8 pt-l lg:pt-xl">
+                    <div class="col-span-4 lg:col-span-3 flex flex-col gap-s">
+                        <div class="flex items-center justify-between">
+                            <p>Size Guide</p>
+                            <button type="button" data-size-guide-close class="inline-flex min-h-11 items-center text-2xs underline cursor-pointer">
+                                Close
+                            </button>
+                        </div>
+                        <ul class="flex flex-col gap-2xs text-sm">
+                            {sizeGuide.map((line) => (
+                                <li>{line}</li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+</Layout>
+
+<script>
+    import { addToCart } from "../../scripts/cart";
+    import { flicker, flickerOut } from "../../scripts/flicker";
+
+    type V = {
+        id: string;
+        available: boolean;
+        price: string;
+        compareAtPrice: string | null;
+        options: Record<string, string>;
+    };
+
+    function initProduct() {
+        const info = document.getElementById("product-info");
+        const btn = document.getElementById("add-to-cart") as HTMLButtonElement | null;
+        if (!info || !btn) return;
+        const variants: V[] = JSON.parse(info.dataset.variants ?? "[]");
+        const groups = Array.from(info.querySelectorAll<HTMLElement>("[data-option]"));
+        const priceEl = document.getElementById("product-price");
+        const currentPriceEl = priceEl?.querySelector<HTMLElement>("[data-price-current]");
+        const compareAtEl = priceEl?.querySelector<HTMLElement>("[data-price-compare-at]");
+        const errEl = document.getElementById("cart-error");
+        const selected: Record<string, string> = {};
+
+        // Auto-pick options that have a single value.
+        groups.forEach((g) => {
+            const vals = g.querySelectorAll<HTMLButtonElement>("[data-value]");
+            if (vals.length === 1) selected[g.dataset.option!] = vals[0].dataset.value!;
+        });
+
+        // A value is selectable if some in-stock variant has it together
+        // with every *other* currently-selected option.
+        const reachable = (name: string, value: string) =>
+            variants.some(
+                (v) =>
+                    v.available &&
+                    v.options[name] === value &&
+                    Object.entries(selected).every(
+                        ([k, s]) => k === name || v.options[k] === s,
+                    ),
+            );
+
+        function update() {
+            groups.forEach((g) => {
+                const name = g.dataset.option!;
+                g.querySelectorAll<HTMLButtonElement>("[data-value]").forEach((b) => {
+                    const val = b.dataset.value!;
+                    b.setAttribute("aria-pressed", String(selected[name] === val));
+                    b.disabled = !reachable(name, val);
+                });
+            });
+
+            const missing = groups
+                .map((g) => g.dataset.option!)
+                .filter((n) => !selected[n]);
+            if (groups.length === 0) return;
+            if (missing.length) {
+                btn!.textContent = `Select ${missing.map((m) => m.toLowerCase()).join(" + ")}`;
+                btn!.disabled = true;
+                btn!.dataset.variantId = "";
+                return;
+            }
+            const match = variants.find((v) =>
+                Object.entries(selected).every(([k, s]) => v.options[k] === s),
+            );
+            if (match && currentPriceEl) currentPriceEl.textContent = match.price;
+            if (match && compareAtEl) {
+                compareAtEl.textContent = match.compareAtPrice ?? "";
+                compareAtEl.hidden = !match.compareAtPrice;
+            }
+            const ok = !!match?.available;
+            btn!.textContent = ok ? "+ add to cart" : "Sold out";
+            btn!.disabled = !ok;
+            btn!.dataset.variantId = ok ? match!.id : "";
+        }
+
+        info.addEventListener("click", (e) => {
+            const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-value]");
+            if (!b || b.disabled) return;
+            const name = b.closest<HTMLElement>("[data-option]")!.dataset.option!;
+            const val = b.dataset.value!;
+            if (selected[name] === val) delete selected[name];
+            else selected[name] = val;
+            update();
+        });
+
+        btn.addEventListener("click", async () => {
+            const id = btn.dataset.variantId;
+            if (!id || btn.disabled) return;
+            const label = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Adding…";
+            if (errEl) errEl.hidden = true;
+            try {
+                await addToCart(id);
+                btn.textContent = "Added";
+                setTimeout(() => {
+                    btn.textContent = label;
+                    btn.disabled = false;
+                }, 1200);
+            } catch (err) {
+                console.warn("[cart] add failed", err);
+                btn.textContent = label;
+                btn.disabled = false;
+                if (errEl) {
+                    errEl.textContent = "Couldn't add to cart. Please try again.";
+                    errEl.hidden = false;
+                }
+            }
+        });
+
+        update();
+
+        // Size guide overlay
+        const guide = document.getElementById("size-guide");
+        if (guide) {
+            const parts = () => Array.from(guide.querySelectorAll<HTMLElement>("p, li, button"));
+            const restoreScroll = () => (document.documentElement.style.overflow = "");
+            document.querySelector("[data-size-guide-open]")?.addEventListener("click", () => {
+                guide.hidden = false;
+                document.documentElement.style.overflow = "hidden";
+                flicker([guide], { sort: false });
+                flicker(parts());
+                guide.querySelector<HTMLElement>("[data-size-guide-close]")?.focus({ preventScroll: true });
+            });
+            const close = () => {
+                if (guide.hidden) return;
+                flickerOut([...parts(), guide], () => {
+                    guide.hidden = true;
+                    restoreScroll();
+                });
+            };
+            guide.querySelector("[data-size-guide-close]")?.addEventListener("click", close);
+            guide.addEventListener("click", (e) => {
+                if (e.target === guide) close();
+            });
+            // Document-level, so drop it when this page is swapped out.
+            const ac = new AbortController();
+            document.addEventListener("astro:before-swap", () => {
+                restoreScroll();
+                ac.abort();
+            }, { once: true });
+            document.addEventListener(
+                "keydown",
+                (e) => {
+                    if (e.key === "Escape") close();
+                },
+                { signal: ac.signal },
+            );
+        }
+    }
+
+    function initGallery() {
+        const scroller = document.querySelector<HTMLElement>("[data-gallery-scroller]");
+        const progress = document.querySelector<HTMLElement>("[data-gallery-progress]");
+        const thumb = document.querySelector<HTMLElement>("[data-gallery-thumb]");
+        if (!scroller || !progress || !thumb) return;
+
+        const carousel = window.matchMedia("(width < 68.75rem)");
+        const ac = new AbortController();
+        const update = () => {
+            if (!carousel.matches) {
+                progress.hidden = true;
+                return;
+            }
+            const max = scroller.scrollWidth - scroller.clientWidth;
+            if (max <= 0) {
+                progress.hidden = true;
+                return;
+            }
+            progress.hidden = false;
+            const trackWidth = progress.clientWidth;
+            const ratio = Math.min(1, scroller.clientWidth / scroller.scrollWidth);
+            const thumbWidth = Math.min(trackWidth, Math.max(16, trackWidth * ratio));
+            const scrollRatio = Math.min(1, Math.max(0, scroller.scrollLeft / max));
+            thumb.style.width = `${thumbWidth}px`;
+            thumb.style.transform = `translateX(${scrollRatio * (trackWidth - thumbWidth)}px)`;
+        };
+
+        scroller.addEventListener("scroll", update, { passive: true, signal: ac.signal });
+        window.addEventListener("resize", update, { signal: ac.signal });
+        carousel.addEventListener("change", update, { signal: ac.signal });
+        document.addEventListener("astro:before-swap", () => ac.abort(), { once: true });
+        requestAnimationFrame(update);
+    }
+
+    document.addEventListener("astro:page-load", () => {
+        initProduct();
+        initGallery();
+    });
+</script>

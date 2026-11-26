@@ -1,0 +1,94 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProductCard from "../components/shop/ProductCard.astro";
+import { getProducts, getProductTags } from "../lib/products";
+
+// HOME (Figma 1:2): intro + filter row, then a 3-up product grid across the
+// full 8-col span. Three cards don't land on the 8-col lines, so the cards
+// run their own 3-col track with the 10px tile gap, as drawn.
+const products = await getProducts();
+const tags = await getProductTags();
+
+const intro =
+    "Human movement is one of a kind, an understanding of flow and expression leads a life of curiosity and discovery. A return to human focused effort aligned with the systems of the Earth. All items handcrafted in our Montréal studio.";
+---
+
+<Layout title="Organic Blue — Shop">
+    <section class="grid-8 mt-xl items-end gap-y-s">
+        <p data-flicker class="col-span-4 text-2xs text-muted max-w-[37rem]">
+            {intro}
+        </p>
+
+        {
+            tags.length > 0 && (
+                <div
+                    data-flicker
+                    id="shop-filters"
+                    class="col-span-4 lg:col-start-5 flex flex-nowrap lg:flex-wrap items-center lg:justify-end gap-tile overflow-x-auto no-scrollbar text-2xs"
+                    role="group"
+                    aria-label="Filter products"
+                >
+                    <span class="mr-xs shrink-0">Filter by:</span>
+                    {tags.map((tag) => (
+                        <button
+                            type="button"
+                            data-filter={tag}
+                            aria-pressed="false"
+                            class="h-11 lg:h-[1.375rem] shrink-0 px-[0.9375rem] rounded-full bg-tile cursor-pointer transition-colors hover:bg-ink hover:text-white aria-pressed:bg-ink aria-pressed:text-white"
+                        >
+                            {tag}
+                        </button>
+                    ))}
+                </div>
+            )
+        }
+    </section>
+
+    <section class="px-pad mt-s pb-2xl">
+        <ul
+            id="shop-grid"
+            class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-tile gap-y-m"
+        >
+            {products.map((p) => <ProductCard product={p} />)}
+        </ul>
+    </section>
+</Layout>
+
+<script>
+    import { flicker, flickerOut } from "../scripts/flicker";
+
+    // Client-side tag filter. One active tag at a time; clicking it again
+    // clears. Cards blink out, the grid reflows while they're invisible,
+    // then the survivors blink back in as a wave — no gliding.
+    function initFilters() {
+        const bar = document.getElementById("shop-filters");
+        const grid = document.getElementById("shop-grid");
+        if (!bar || !grid) return;
+        const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-tags]"));
+        let active: string | null = null;
+        let busy = false;
+
+        bar.addEventListener("click", (e) => {
+            const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-filter]");
+            if (!btn || busy) return;
+            const tag = btn.dataset.filter!;
+            active = active === tag ? null : tag;
+            bar.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((b) =>
+                b.setAttribute("aria-pressed", String(b.dataset.filter === active)),
+            );
+
+            const match = (c: HTMLElement) =>
+                !active || (JSON.parse(c.dataset.tags!) as string[]).includes(active);
+            const visible = cards.filter((c) => !c.hidden);
+
+            busy = true;
+            flickerOut(visible, () => {
+                cards.forEach((c) => (c.hidden = !match(c)));
+                flicker(cards.filter((c) => !c.hidden));
+                busy = false;
+            });
+        });
+    }
+
+    document.addEventListener("astro:page-load", initFilters);
+</script>

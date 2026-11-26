@@ -1,0 +1,59 @@
+---
+// Cart drawer. Lives in the layout (persisted across navigations) and is
+// filled by src/scripts/cart.ts. Sits on the page grid: cols 6–8 on desktop,
+// full width on mobile, directly beneath the header.
+---
+
+<div transition:persist="cart">
+    <div
+        id="cart-veil"
+        hidden
+        class="fixed inset-0 z-40 bg-white/80"
+    >
+    </div>
+
+    <div
+        class="fixed inset-x-0 z-50 grid-8 pointer-events-none"
+        style="top: calc(var(--header-h, 5.5rem) + var(--spacing-tile));"
+    >
+        <aside
+            id="cart-panel"
+            hidden
+            aria-label="Cart"
+            class="col-span-4 lg:col-start-6 lg:col-span-3 pointer-events-auto bg-white flex flex-col gap-m max-h-[calc(100dvh-var(--header-h,5.5rem)-var(--spacing-pad))] overflow-y-auto no-scrollbar"
+        >
+            <div data-cart-flicker class="flex items-center justify-between">
+                <p>Cart</p>
+                <button type="button" data-cart-close class="inline-flex min-h-11 items-center text-2xs underline cursor-pointer text-muted hover:text-ink">
+                    Close
+                </button>
+            </div>
+
+            <ul id="cart-lines" class="flex flex-col gap-s"></ul>
+
+            <div data-cart-flicker class="flex flex-col gap-s">
+                <div class="flex justify-between border-t border-rule pt-xs">
+                    <p>Subtotal</p>
+                    <p id="cart-subtotal"></p>
+                </div>
+                <p class="text-2xs text-muted">
+                    Shipping and taxes calculated at checkout.
+                </p>
+                <a
+                    id="cart-checkout"
+                    href="#"
+                    class="flex items-center justify-center h-[2.875rem] rounded-[2px] bg-ink text-white transition-colors hover:bg-tile hover:text-ink"
+                >
+                    Checkout
+                </a>
+                <p id="cart-demo-note" hidden class="text-2xs text-muted">
+                    Demo store: checkout is disabled.
+                </p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+    import "../scripts/cart";
+</script>
