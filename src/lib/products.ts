@@ -300,7 +300,7 @@ function fromFallback(p: { slug: string; name: string; price: string }): Product
 }
 
 // Canonical shop order; unlisted products fall to the end in source order.
-const SLUG_ORDER = ["range-pant", "es-rs", "es-st", "line-sling", "es-cap"];
+const SLUG_ORDER = ["es-rs", "range-pant", "es-st", "line-sling", "es-cap"];
 const rank = (slug: string) => {
     const i = SLUG_ORDER.indexOf(slug);
     return i === -1 ? SLUG_ORDER.length : i;
