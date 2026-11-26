@@ -44,7 +44,7 @@ export interface Product {
     detailTitle: string;
     description: string; // HTML
     images: ProductImage[];
-    tags: string[]; // drive the shop filter pills
+    tags: string[]; // drive shop filters; Shopify custom.category_label wins
     // Only real choices — Shopify's placeholder "Title / Default Title"
     // option is dropped, so single-variant products render no pickers.
     options: ProductOption[];
@@ -85,6 +85,7 @@ const SPEC_KEYS = [
     "technical_features",
 ] as const;
 const DETAIL_TITLE_KEY = "detail_title";
+const CATEGORY_LABEL_KEY = "category_label";
 // Fallback swatch source when Shopify option swatches aren't set: a JSON
 // metafield `custom.swatches` like {"Olive":"#625d1f","Black":"#000000"}.
 const SWATCHES_KEY = "swatches";
@@ -134,6 +135,7 @@ const METAFIELD_IDENTIFIERS = [
         r.fallback ? [r.key, r.fallback.key] : [r.key],
     ),
     DETAIL_TITLE_KEY,
+    CATEGORY_LABEL_KEY,
     SWATCHES_KEY,
     ...COLOUR_KEYS,
 ]
@@ -206,12 +208,15 @@ function mapShopify(p: any): Product {
     const specs: Record<string, string[]> = {};
     const ratingMap: Record<string, number> = {};
     let detailTitle = "";
+    let categoryLabels: string[] = [];
     let swatchMap: Record<string, string> = {};
     let colour = "";
 
     for (const mf of p.metafields ?? []) {
         if (!mf) continue;
         if (mf.key === DETAIL_TITLE_KEY) detailTitle = mf.value.trim();
+        else if (mf.key === CATEGORY_LABEL_KEY)
+            categoryLabels = parseList(mf.value, mf.type).filter(Boolean);
         else if (mf.key === SWATCHES_KEY) {
             try {
                 swatchMap = JSON.parse(mf.value);
@@ -263,7 +268,7 @@ function mapShopify(p: any): Product {
             full: i.fullUrl,
             alt: i.altText ?? p.title,
         })),
-        tags: p.tags ?? [],
+        tags: categoryLabels.length > 0 ? categoryLabels : p.tags ?? [],
         options,
         variants,
         ratings: RATING_KEYS.flatMap((r) => {

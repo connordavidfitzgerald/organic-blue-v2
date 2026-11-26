@@ -29,6 +29,14 @@ const intro =
                     aria-label="Filter products"
                 >
                     <span class="mr-xs shrink-0">Filter by:</span>
+                    <button
+                        type="button"
+                        data-filter=""
+                        aria-pressed="true"
+                        class="h-11 lg:h-[1.375rem] shrink-0 px-[0.9375rem] rounded-full bg-tile cursor-pointer transition-colors hover:bg-ink hover:text-white aria-pressed:bg-ink aria-pressed:text-white"
+                    >
+                        All
+                    </button>
                     {tags.map((tag) => (
                         <button
                             type="button"
@@ -57,9 +65,9 @@ const intro =
 <script>
     import { flicker, flickerOut } from "../scripts/flicker";
 
-    // Client-side tag filter. One active tag at a time; clicking it again
-    // clears. Cards blink out, the grid reflows while they're invisible,
-    // then the survivors blink back in as a wave — no gliding.
+    // Client-side tag filter. All clears; one tag active at a time; clicking
+    // it again clears. Cards blink out, the grid reflows while they're
+    // invisible, then the survivors blink back in as a wave — no gliding.
     function initFilters() {
         const bar = document.getElementById("shop-filters");
         const grid = document.getElementById("shop-grid");
@@ -71,10 +79,10 @@ const intro =
         bar.addEventListener("click", (e) => {
             const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-filter]");
             if (!btn || busy) return;
-            const tag = btn.dataset.filter!;
-            active = active === tag ? null : tag;
+            const tag = btn.dataset.filter || null;
+            active = tag !== null && active === tag ? null : tag;
             bar.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((b) =>
-                b.setAttribute("aria-pressed", String(b.dataset.filter === active)),
+                b.setAttribute("aria-pressed", String((b.dataset.filter || null) === active)),
             );
 
             const match = (c: HTMLElement) =>
